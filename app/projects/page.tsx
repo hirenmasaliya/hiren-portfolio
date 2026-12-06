@@ -12,14 +12,32 @@ import {
     Palette,
     Terminal,
     Rocket,
+    Figma,
+    ExternalLink,
 } from "lucide-react";
 
 const materialEase = [0.2, 0, 0, 1] as const;
 
-export default function Projects() {
-    const [filter, setFilter] = useState("All");
+interface ProjectItem {
+    id: string;
+    title: string;
+    category: "App" | "Website" | "Figma";
+    description: string;
+    tech: string[];
+    role: string;
+    year: string;
+    link?: string;
+    figmaUrl?: string;
+    playStore?: string;
+    image: string;
+    mobileApp?: boolean;
+    featured?: boolean;
+}
 
-    const projects = [
+export default function Projects() {
+    const [filter, setFilter] = useState<"All" | "App" | "Website" | "Figma">("All");
+
+    const projects: ProjectItem[] = [
         {
             id: "01",
             title: "Aptro",
@@ -29,6 +47,7 @@ export default function Projects() {
             role: "Founder & Lead Developer",
             year: "2025 — Present",
             link: "https://aptro.vercel.app/",
+            figmaUrl: "https://www.figma.com/",
             image: "/images/projects/aptro.png",
             mobileApp: true,
             playStore: "https://play.google.com/store/apps/details?id=com.hirenmasaliya.aptro",
@@ -71,9 +90,47 @@ export default function Projects() {
             image: "/images/projects/dira-website.png",
             mobileApp: false,
         },
+        {
+            id: "05",
+            title: "Aptro Store Showcase & UI System",
+            category: "Figma",
+            description: "Multi-screen mobile UI system, store showcase screens, and compact Material layouts designed for billing, orders, and ledger tracking.",
+            tech: ["Figma", "Material 3", "Store Assets"],
+            role: "UI/UX Designer",
+            year: "2026",
+            figmaUrl: "https://www.figma.com/",
+            link: "https://aptro.vercel.app/",
+            image: "/images/projects/AptroUI.png",
+            mobileApp: true,
+            featured: true,
+        },
+        {
+            id: "06",
+            title: "Pet Shop App UI Design",
+            category: "Figma",
+            description: "Mobile shopping UI screens, pet care product cards, and checkout flows designed in Figma with clean component hierarchy.",
+            tech: ["Figma", "Auto Layout", "Mobile UI"],
+            role: "UI/UX Designer",
+            year: "2026",
+            figmaUrl: "https://www.figma.com/",
+            image: "/images/projects/PetShopUI.png",
+            mobileApp: true,
+        },
+        {
+            id: "07",
+            title: "WhatsApp UI Redesign Concept",
+            category: "Figma",
+            description: "Messaging interface concept in Figma exploring chat list density, thread headers, and quick action controls.",
+            tech: ["Figma", "Components", "UI Concept"],
+            role: "UI/UX Designer",
+            year: "2026",
+            figmaUrl: "https://www.figma.com/",
+            image: "/images/projects/WhatsappUI.png",
+            mobileApp: true,
+        },
     ];
 
-    const categories = ["All", "App", "Website"];
+    const categories: Array<"All" | "App" | "Website" | "Figma"> = ["All", "App", "Website", "Figma"];
 
     const categoryCounts = useMemo(() => {
         const counts: Record<string, number> = { All: projects.length };
@@ -84,6 +141,12 @@ export default function Projects() {
     }, [projects, categories]);
 
     const filteredProjects = filter === "All" ? projects : projects.filter((p) => p.category === filter);
+
+    const renderCategoryIcon = (category: ProjectItem["category"]) => {
+        if (category === "Figma") return <Figma size={18} />;
+        if (category === "App") return <Smartphone size={18} />;
+        return <Languages size={18} />;
+    };
 
     return (
         <main className="bg-[#F8F9FA] text-[#1F1F1F] min-h-screen pt-24 md:pt-32 pb-16 selection:bg-[#D3E3FD] selection:text-[#041E49] font-sans">
@@ -98,7 +161,7 @@ export default function Projects() {
                     >
                         <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#E8DEF8] text-[#1D192B] rounded-full text-sm font-medium mb-6">
                             <Code size={16} />
-                            <span>Selected Work</span>
+                            <span>Selected Work & UI Systems</span>
                         </div>
 
                         <h1 className="text-[45px] md:text-[57px] leading-[1.1] md:leading-[64px] font-normal tracking-[-0.25px] text-[#1F1F1F] mb-6">
@@ -106,7 +169,7 @@ export default function Projects() {
                         </h1>
 
                         <p className="text-[18px] md:text-[20px] text-[#444746] font-normal leading-[32px] max-w-2xl">
-                            Building fast, reliable apps and websites that solve real business problems and look great doing it.
+                            Building fast, reliable apps, websites, and Figma design systems that solve real business problems and look great doing it.
                         </p>
                     </motion.div>
                 </div>
@@ -124,11 +187,12 @@ export default function Projects() {
                                         flex items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all shrink-0
                                         ${
                                             isSelected
-                                                ? "bg-[#C2E7FF] text-[#001D35] hover:bg-[#B1DDF6]" // Primary Container
-                                                : "bg-transparent border border-[#747775] text-[#444746] hover:bg-[#1F1F1F]/5" // Outlined Chip
+                                                ? "bg-[#C2E7FF] text-[#001D35] hover:bg-[#B1DDF6]"
+                                                : "bg-transparent border border-[#747775] text-[#444746] hover:bg-[#1F1F1F]/5"
                                         }
                                     `}
                                 >
+                                    {cat === "Figma" && <Figma size={14} />}
                                     {cat}
                                     <span
                                         className={`text-[12px] flex items-center justify-center w-5 h-5 rounded-full ${
@@ -143,13 +207,13 @@ export default function Projects() {
                     </div>
                 </div>
 
-                {/* PROJECTS GRID - Material Outlined Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-24 md:mb-32">
+                {/* PROJECTS GRID - 3 Columns per Row on Desktop */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24 md:mb-32">
                     <AnimatePresence mode="popLayout">
                         {filteredProjects.map((project) => (
                             <motion.div
                                 layout
-                                key={project.title}
+                                key={project.id}
                                 initial={{ opacity: 0, scale: 0.98, y: 10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.98, y: 10 }}
@@ -167,62 +231,70 @@ export default function Projects() {
                                             (e.target as HTMLImageElement).style.display = "none";
                                         }}
                                     />
-                                    {/* Gradient overlay for text readability if needed */}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
 
                                     {project.featured && (
-                                        <div className="absolute top-4 left-4 bg-[#E8DEF8] text-[#1D192B] px-3 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.3)]">
-                                            <Sparkles size={14} /> Featured
+                                        <div className="absolute top-3 left-3 bg-[#E8DEF8] text-[#1D192B] px-3 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.3)]">
+                                            <Sparkles size={13} /> Featured
                                         </div>
                                     )}
                                 </div>
 
                                 {/* Content */}
-                                <div className="flex flex-col flex-1 p-6 md:p-8">
-                                    <div className="flex justify-between items-center mb-4 text-[#444746]">
+                                <div className="flex flex-col flex-1 p-5 md:p-6">
+                                    <div className="flex justify-between items-center mb-3 text-[#444746]">
                                         <span className="text-[#0A56D1] text-xs font-medium tracking-wide uppercase">
-                                            {project.category}
+                                            {project.category} · {project.year}
                                         </span>
-                                        {project.mobileApp ? <Smartphone size={20} /> : <Languages size={20} />}
+                                        {renderCategoryIcon(project.category)}
                                     </div>
 
-                                    {/* Material Headline Small */}
-                                    <h2 className="text-[24px] leading-[32px] font-normal text-[#1F1F1F] mb-3 group-hover:text-[#0A56D1] transition-colors">
+                                    <h2 className="text-[20px] leading-[28px] font-normal text-[#1F1F1F] mb-2.5 group-hover:text-[#0A56D1] transition-colors">
                                         {project.title}
                                     </h2>
 
-                                    {/* Material Body Medium */}
-                                    <p className="text-[#444746] text-sm leading-relaxed mb-6 flex-1">
+                                    <p className="text-[#444746] text-sm leading-relaxed mb-5 flex-1">
                                         {project.description}
                                     </p>
 
-                                    {/* Tech Tags - Material Assist Chips style */}
-                                    <div className="flex flex-wrap gap-2 mb-8">
+                                    <div className="flex flex-wrap gap-1.5 mb-6">
                                         {project.tech.map((t) => (
-                                            <span key={t} className="text-[12px] font-medium text-[#444746] border border-[#747775] px-3 py-1 rounded-lg">
+                                            <span key={t} className="text-[11px] font-medium text-[#444746] border border-[#747775] px-2.5 py-0.5 rounded-lg">
                                                 {t}
                                             </span>
                                         ))}
                                     </div>
 
                                     {/* Link Actions */}
-                                    <div className="flex items-center gap-4 mt-auto">
-                                        {/* Material Text Button */}
-                                        <a
-                                            href={project.link}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="inline-flex items-center gap-2 text-[#0A56D1] hover:bg-[#0A56D1]/10 px-4 py-2 rounded-full text-sm font-medium transition-colors -ml-4"
-                                        >
-                                            View Project <ArrowRight size={18} />
-                                        </a>
+                                    <div className="flex flex-wrap items-center gap-2 mt-auto">
+                                        {project.link && (
+                                            <a
+                                                href={project.link}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="inline-flex items-center gap-1.5 text-[#0A56D1] hover:bg-[#0A56D1]/10 px-3 py-1.5 rounded-full text-sm font-medium transition-colors -ml-3"
+                                            >
+                                                View Project <ArrowRight size={16} />
+                                            </a>
+                                        )}
+
+                                        {project.figmaUrl && (
+                                            <a
+                                                href={project.figmaUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="inline-flex items-center gap-1 text-[#1D192B] bg-[#E8DEF8]/70 hover:bg-[#E8DEF8] px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
+                                            >
+                                                <Figma size={14} /> Figma <ExternalLink size={12} />
+                                            </a>
+                                        )}
 
                                         {project.playStore && (
                                             <a
                                                 href={project.playStore}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="inline-flex items-center text-[#444746] hover:bg-[#1F1F1F]/5 px-4 py-2 rounded-full text-sm font-medium transition-colors"
+                                                className="inline-flex items-center text-[#444746] hover:bg-[#1F1F1F]/5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
                                             >
                                                 Play Store
                                             </a>
@@ -237,7 +309,6 @@ export default function Projects() {
                 {/* THE APPROACH SECTION - Material Tonal Surface */}
                 <div className="mb-24 md:mb-32 bg-[#EADDFF] rounded-[28px] p-8 md:p-12 text-[#21005D]">
                     <div className="flex flex-col md:flex-row justify-between items-start mb-12 gap-6 border-b border-[#CAC4D0] pb-8">
-                        {/* Material Headline Medium */}
                         <h2 className="text-[28px] md:text-[32px] leading-[36px] md:leading-[40px] font-normal max-w-sm">
                             How I Build
                         </h2>
@@ -248,7 +319,7 @@ export default function Projects() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {[
-                            { step: "01", title: "Plan", icon: <Palette size={28} />, desc: "We figure out exactly what your business needs, plan the features, and design the look before writing any code." },
+                            { step: "01", title: "Plan", icon: <Palette size={28} />, desc: "We figure out exactly what your business needs, map user flows in Figma, and design the look before writing production code." },
                             { step: "02", title: "Build", icon: <Terminal size={28} />, desc: "I write clean, secure code using modern tools to make sure the app works perfectly and safely on all devices." },
                             { step: "03", title: "Launch", icon: <Rocket size={28} />, desc: "I thoroughly test everything, optimize it for speed, and help you launch it to the public or the App Store." },
                         ].map((item, i) => (
@@ -275,7 +346,6 @@ export default function Projects() {
                                 Where I test new ideas, learn new tools, and build free templates to share with other developers.
                             </p>
                         </div>
-                        {/* Inverse Primary Button */}
                         <a
                             href="https://github.com/hirenmasaliya"
                             target="_blank"
