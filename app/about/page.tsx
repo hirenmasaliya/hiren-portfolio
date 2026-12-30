@@ -1,387 +1,545 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowDownRight,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
   Code2,
-  Globe2,
-  HeartHandshake,
   Layers3,
-  Rocket,
+  MapPin,
   ShieldCheck,
   Smartphone,
   Sparkles,
 } from "lucide-react";
 
-const materialEase = [0.2, 0, 0, 1] as const;
+const easeCurve = [0.2, 0, 0, 1] as const;
+const DISPLAY_WORDS = ["ABOUT HIREN", "CRAFT & CODE", "JETPUR · INDIA"];
 
-const services = [
+const TRUST_STACK = [
+  "Flutter & Dart",
+  "Next.js & React",
+  "TypeScript & Tailwind",
+  "Firebase & Supabase",
+  "Figma & Material 3",
+];
+
+const METRICS = [
   {
-    title: "Mobile applications",
-    eyebrow: "iOS · Android",
-    icon: Smartphone,
-    description:
-      "Cross-platform apps built with Flutter, with thoughtful interactions, maintainable architecture, and reliable store releases.",
-    tags: ["Flutter", "Dart"],
+    value: "6+",
+    label: "Live apps & web builds",
+    detail: "Mobile, web & utilities",
   },
   {
-    title: "Web products",
-    eyebrow: "Web · SaaS",
-    icon: Globe2,
-    description:
-      "Responsive websites and web applications built with Next.js and React, focused on speed, accessibility, and usability.",
-    tags: ["Next.js", "React"],
+    value: "100%",
+    label: "Code & asset ownership",
+    detail: "Clean repo & store handover",
   },
   {
-    title: "Backend & cloud",
-    eyebrow: "APIs · Data",
-    icon: ShieldCheck,
-    description:
-      "Secure authentication, practical database design, API integrations, and cloud services designed to grow with your product.",
-    tags: ["Firebase", "PostgreSQL"],
+    value: "iOS · Web",
+    label: "Cross-platform delivery",
+    detail: "Shared logic, native feel",
+  },
+  {
+    value: "24h",
+    label: "Typical response time",
+    detail: "Jetpur / Rajkot · IST",
   },
 ];
 
-const technologies = [
-  "Flutter",
-  "Dart",
-  "Next.js",
-  "React",
-  "TypeScript",
-  "Tailwind CSS",
-  "Firebase",
-  "PostgreSQL",
-  "REST APIs",
-  "Git & CI/CD",
+const PRODUCT_HIGHLIGHTS = [
+  {
+    index: "01",
+    name: "Aptro",
+    tag: "Flutter + Web",
+    href: "/founder",
+    summary:
+      "GST billing, inventory, B2B orders, digital khata ledgers, and staff attendance & payroll for Indian merchants and wholesalers.",
+  },
+  {
+    index: "02",
+    name: "Bill Match & TakaMeter",
+    tag: "Finance & Textile Tools",
+    href: "/projects",
+    summary:
+      "Tally-style PDF ledger statements, credit/debit bill allocation, and fabric piece calculators built around real trade math.",
+  },
+  {
+    index: "03",
+    name: "Clothiva Elite & ToolMitra",
+    tag: "E-Commerce & Web Utilities",
+    href: "/projects",
+    summary:
+      "Storefront UX for Bandhani & dress collections alongside fast Next.js calculators and HSN/SAC lookup tools.",
+  },
 ];
 
-const fadeInUp = {
-  hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.55, ease: materialEase },
+const JOURNEY = [
+  {
+    period: "2025 – 2026",
+    title: "Founder & Full-Stack Builder · Aptro",
+    note: "Shipped GST billing, multi-company switching, barcode lookup, and web/mobile workflows.",
   },
-};
+  {
+    period: "Trade Roots",
+    title: "Designed for Jetpur & Gujarat Commerce",
+    note: "Compact low-height UI, tabular numeric alignment, and bilingual EN/GU clarity for daily operators.",
+  },
+  {
+    period: "Release Ready",
+    title: "Play Store, App Store & Cloud Delivery",
+    note: "End-to-end signing, store declarations, REST/webhook integrations, and maintainable codebases.",
+  },
+];
 
-export default function About() {
+const PRINCIPLES = [
+  {
+    num: "01",
+    title: "Clarity in Every Action",
+    description:
+      "Every screen, ledger row, and state transition is structured so shopkeepers, teams, and customers never guess what happens next.",
+  },
+  {
+    num: "02",
+    title: "Practical Engineering That Scales",
+    description:
+      "Flutter, Next.js, TypeScript, Firebase, and Supabase wired with clean boundaries—fast today and straightforward to extend.",
+  },
+  {
+    num: "03",
+    title: "Reliability You Can Count On",
+    description:
+      "Offline-friendly mobile habits, accurate reconciliation, and disciplined store publishing built for everyday production.",
+  },
+];
+
+export default function AboutPage() {
   const reduceMotion = useReducedMotion();
+  const [portraitFailed, setPortraitFailed] = useState(false);
+  const [wordIndex, setWordIndex] = useState(0);
+  const [typedText, setTypedText] = useState("");
 
-  const reveal = reduceMotion
-    ? {}
-    : {
-        initial: "hidden",
-        whileInView: "visible",
-        viewport: { once: true, amount: 0.15 },
-        variants: fadeInUp,
-      };
+  useEffect(() => {
+    if (reduceMotion) {
+      setTypedText(DISPLAY_WORDS[0]);
+      return;
+    }
+
+    let timeout: ReturnType<typeof setTimeout>;
+    const current = typedText;
+    const target = DISPLAY_WORDS[wordIndex];
+
+    if (current === target) {
+      timeout = setTimeout(() => {
+        setTypedText("");
+        setWordIndex((index) => (index + 1) % DISPLAY_WORDS.length);
+      }, 1900);
+    } else {
+      timeout = setTimeout(() => {
+        setTypedText(target.slice(0, current.length + 1));
+      }, 75);
+    }
+
+    return () => clearTimeout(timeout);
+  }, [typedText, wordIndex, reduceMotion]);
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#F8FAFC] pt-24 font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-950 md:pt-32">
-      {/* HERO */}
-      <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8 md:pb-28">
-        <div className="grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
-          <motion.div
-            initial={reduceMotion ? false : "hidden"}
-            animate={reduceMotion ? undefined : "visible"}
-            variants={{
-              hidden: {},
-              visible: { transition: { staggerChildren: 0.1 } },
-            }}
-          >
-            <motion.div variants={reduceMotion ? undefined : fadeInUp} className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3.5 py-2 text-sm font-medium text-blue-700 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-blue-600" />
-              Developer · Founder · Product Builder
-            </motion.div>
-
-            <motion.h1
-              variants={reduceMotion ? undefined : fadeInUp}
-              className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-slate-950 sm:text-5xl md:text-6xl xl:text-[68px]"
-            >
-              I turn complex ideas into{" "}
-              <span className="text-blue-600">simple digital products.</span>
-            </motion.h1>
-
-            <motion.p
-              variants={reduceMotion ? undefined : fadeInUp}
-              className="mt-6 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg"
-            >
-              I’m <strong className="font-semibold text-slate-900">Hiren Masaliya</strong>,
-              a software developer based in Jetpur, India. I work with founders
-              and businesses to build useful mobile apps, web platforms, and
-              dependable backend systems.
-            </motion.p>
-
+    <main className="min-h-screen overflow-x-clip bg-white pb-12 pt-20 font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900 md:pt-24">
+      {/* 1. FULL-WIDTH EDITORIAL HERO */}
+      <section className="relative w-full border-b border-slate-200/80 bg-white pb-12 pt-8 sm:pb-16 sm:pt-12">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-6">
+            {/* Left Column */}
             <motion.div
-              variants={reduceMotion ? undefined : fadeInUp}
-              className="mt-8 flex flex-col gap-3 sm:flex-row"
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.35, ease: easeCurve }}
+              className="flex flex-col items-center text-center lg:col-span-3 lg:items-start lg:text-left"
             >
-              <Link
-                href="/contact"
-                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition duration-200 hover:-translate-y-0.5 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
-              >
-                Let’s talk about your project
-                <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/projects"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100"
-              >
-                Explore my work
-                <ArrowDownRight size={17} />
-              </Link>
-            </motion.div>
-
-            <motion.div
-              variants={reduceMotion ? undefined : fadeInUp}
-              className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-200 pt-6 text-sm text-slate-500"
-            >
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-blue-600" />
-                End-to-end development
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-blue-600" />
-                Clear communication
-              </span>
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            {...reveal}
-            className="relative mx-auto w-full max-w-[420px] lg:mr-2"
-          >
-            <div className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-gradient-to-br from-blue-100 via-sky-50 to-transparent blur-2xl" />
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white bg-slate-200 shadow-[0_24px_80px_-32px_rgba(15,23,42,0.35)]">
-              <Image
-                src="/images/hiro.png"
-                alt="Portrait of Hiren Masaliya, software developer and founder"
-                fill
-                priority
-                sizes="(max-width: 1024px) 90vw, 420px"
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent p-6 pt-24">
-                <p className="text-sm font-medium text-white/75">Based in</p>
-                <p className="mt-1 text-lg font-semibold text-white">Jetpur, Gujarat, India</p>
-              </div>
-            </div>
-
-            <div className="absolute -bottom-5 left-3 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl shadow-slate-900/10 sm:-left-7 sm:p-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                <Layers3 size={22} />
-              </div>
-              <div>
-                <p className="text-xl font-bold tracking-tight text-slate-900">6+</p>
-                <p className="text-xs font-medium text-slate-500">Live products</p>
-              </div>
-            </div>
-            <div className="absolute right-3 top-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/80 bg-white/90 text-blue-600 shadow-lg backdrop-blur sm:-right-5 sm:top-8">
-              <Sparkles size={21} />
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* SERVICES */}
-      <section className="border-y border-slate-200/80 bg-white py-20 md:py-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <motion.div {...reveal} className="mb-10 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
-                What I do
+              <p className="text-xl font-semibold leading-snug tracking-[-0.02em] text-slate-950 sm:text-2xl">
+                Software for
+                <span className="block font-bold">real operators</span>
               </p>
-              <h2 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-                From first idea to launch
-              </h2>
-            </div>
-            <p className="max-w-lg text-base leading-7 text-slate-600">
-              Practical engineering and thoughtful design, aligned with the real
-              needs of your users and business.
-            </p>
-          </motion.div>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-slate-500">
+                <MapPin size={13} className="text-blue-600" aria-hidden="true" />
+                <span>Jetpur &amp; Rajkot, Gujarat</span>
+              </p>
+            </motion.div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            {services.map((service, index) => {
-              const Icon = service.icon;
-              return (
-                <motion.article
-                  key={service.title}
-                  {...reveal}
-                  transition={reduceMotion ? undefined : { ...fadeInUp.visible.transition, delay: index * 0.06 }}
-                  className="group rounded-3xl border border-slate-200 bg-[#FCFDFE] p-6 transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:bg-white hover:shadow-[0_20px_55px_-32px_rgba(37,99,235,0.35)] sm:p-7"
-                >
-                  <div className="mb-8 flex items-start justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
-                      <Icon size={23} />
-                    </div>
-                    <span className="pt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      0{index + 1}
+            {/* Center Circular Portrait */}
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: reduceMotion ? 0 : 0.42, ease: easeCurve }}
+              className="relative flex justify-center lg:col-span-6"
+            >
+              <div className="relative flex h-[280px] w-[280px] items-end justify-center overflow-hidden rounded-full bg-gradient-to-b from-zinc-950 via-black to-blue-950/60 ring-1 ring-slate-200 sm:h-[360px] sm:w-[360px] lg:h-[400px] lg:w-[400px]">
+                {!portraitFailed ? (
+                  <Image
+                    src="/images/hiro.png"
+                    alt="Portrait of Hiren Masaliya"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 360px, 400px"
+                    className="object-cover object-top"
+                    style={{
+                      maskImage:
+                        "linear-gradient(to bottom, #000 82%, transparent 100%)",
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, #000 82%, transparent 100%)",
+                    }}
+                    onError={() => setPortraitFailed(true)}
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-zinc-950 p-6 text-center">
+                    <span className="text-xl font-bold text-white">
+                      Hiren Masaliya
+                    </span>
+                    <span className="mt-1 text-xs text-zinc-400">
+                      Jetpur, Gujarat
                     </span>
                   </div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-blue-600">
-                    {service.eyebrow}
-                  </p>
-                  <h3 className="text-xl font-semibold tracking-tight text-slate-900">
-                    {service.title}
-                  </h3>
-                  <p className="mt-3 min-h-[96px] text-sm leading-6 text-slate-600">
-                    {service.description}
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    {service.tags.map((tag) => (
-                      <span key={tag} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </motion.article>
-              );
-            })}
+                )}
+              </div>
+            </motion.div>
+
+            {/* Right Column: Bio + Circular Action Badge */}
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: reduceMotion ? 0 : 0.38,
+                delay: 0.08,
+                ease: easeCurve,
+              }}
+              className="flex flex-col items-center gap-6 text-center lg:col-span-3 lg:items-start lg:text-left"
+            >
+              <p className="max-w-xs text-xs leading-6 text-slate-500 sm:text-[13px]">
+                Full-stack and mobile developer building Flutter apps, Next.js
+                web platforms, and compact Material 3 interfaces. Growing up
+                around trade and textile workflows shaped how I write code: fast
+                screens and exact numbers.
+              </p>
+
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/contact"
+                  className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold uppercase tracking-wider text-white shadow-md shadow-blue-600/20 transition hover:scale-105 hover:bg-blue-700"
+                >
+                  Let&apos;s talk
+                </Link>
+                <Link
+                  href="/projects"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                >
+                  <span>Work</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
+            </motion.div>
           </div>
+
+          {/* Full-Width Oversized Display Title */}
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.45, delay: 0.12, ease: easeCurve }}
+            className="mt-6 text-center sm:mt-8"
+          >
+            <h1
+              className="select-none text-[clamp(2.4rem,9vw,7.25rem)] font-black leading-[0.95] tracking-[-0.045em] text-slate-950"
+              aria-label={`About Hiren Masaliya — ${DISPLAY_WORDS[wordIndex]}`}
+            >
+              <span aria-hidden="true">
+                {reduceMotion ? DISPLAY_WORDS[0] : typedText || "\u00A0"}
+              </span>
+              {!reduceMotion && (
+                <span
+                  aria-hidden="true"
+                  className="ml-1 inline-block h-[0.78em] w-[0.05em] translate-y-[0.06em] animate-pulse bg-blue-600"
+                />
+              )}
+            </h1>
+          </motion.div>
         </div>
       </section>
 
-      {/* FOUNDER STORY */}
-      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 md:py-28">
-        <motion.div
-          {...reveal}
-          className="relative overflow-hidden rounded-[2rem] bg-slate-950 p-7 text-white sm:p-10 md:p-14"
-        >
-          <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-blue-600/25 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-sky-400/10 blur-3xl" />
-
-          <div className="relative grid gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16">
-            <div>
-              <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-blue-300">
-                Building Aptro
-              </p>
-              <h2 className="max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                “Complex systems should create simple experiences.”
-              </h2>
-              <div className="mt-6 max-w-2xl space-y-4 text-base leading-7 text-slate-300">
-                <p>
-                  I created <strong className="font-semibold text-white">Aptro</strong>,
-                  a business management platform that brings GST billing,
-                  inventory, staff records, and order workflows into one place.
-                </p>
-                <p>
-                  Building a real product keeps me close to the challenges
-                  business owners face. I bring that practical mindset to every
-                  project: understand the problem, keep the experience clear,
-                  and build software that is easier to maintain and improve.
-                </p>
-              </div>
-              <Link
-                href="/founder"
-                className="group mt-8 inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-blue-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-4 focus-visible:ring-offset-slate-950"
-              >
-                Learn more about my work
-                <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
-              </Link>
-            </div>
-
-            <div className="grid gap-4">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 sm:p-6">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/15 text-blue-200">
-                  <HeartHandshake size={22} />
-                </div>
-                <h3 className="text-lg font-semibold">Clear collaboration</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-300">
-                  Open communication, clear milestones, and practical decisions
-                  throughout development.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 sm:p-6">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/15 text-blue-200">
-                  <Rocket size={22} />
-                </div>
-                <h3 className="text-lg font-semibold">Built for what’s next</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-300">
-                  Maintainable foundations that make future improvements and
-                  new features easier to deliver.
-                </p>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* TECHNOLOGIES */}
-      <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8 md:pb-28">
-        <motion.div {...reveal} className="mx-auto max-w-3xl text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
-            <Code2 size={23} />
-          </div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
-            Tools of the trade
+      {/* 2. MINIMAL EDITORIAL STACK STRIP */}
+      <section className="w-full border-b border-slate-200/80 bg-white py-7">
+        <div className="mx-auto flex max-w-[1360px] flex-col items-center justify-between gap-4 px-4 sm:px-6 md:flex-row lg:px-10">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+            Daily Stack
           </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-            The right tools for the job
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600">
-            A flexible toolkit for building and shipping reliable digital products.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-2.5">
-            {technologies.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm shadow-slate-900/[0.02] transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-              >
-                {tech}
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm font-bold tracking-tight text-slate-900 sm:gap-x-10">
+            {TRUST_STACK.map((item) => (
+              <span key={item} className="transition-colors hover:text-blue-600">
+                {item}
               </span>
             ))}
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* CTA */}
-      <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8 md:pb-24">
-        <motion.div
-          {...reveal}
-          className="relative overflow-hidden rounded-[2rem] border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-sky-50 px-6 py-12 text-center sm:px-10 md:py-16"
-        >
-          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-blue-100/70 blur-3xl" />
-          <div className="relative mx-auto max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-3 py-1.5 text-xs font-semibold text-blue-700">
-              <Sparkles size={14} />
-              Have an idea in mind?
-            </span>
-            <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-4xl md:text-5xl">
-              Let’s build something useful.
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-              Tell me what you’re working on. We can discuss the problem,
-              explore the right approach, and plan the next steps together.
+      {/* 3. PRODUCTS & METRICS — Editorial Split */}
+      <section className="w-full border-b border-slate-200/80 bg-white py-16 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="grid gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Shipped Products
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                Built for billing, ledgers, and commerce.
+              </h2>
+              <p className="mt-4 text-sm leading-6 text-slate-500">
+                Instead of generic templates, I build focused tools that match how
+                Indian businesses actually invoice, reconcile, and sell.
+              </p>
+
+              <div className="mt-8 grid grid-cols-2 border-l border-t border-slate-200/80">
+                {METRICS.map((m) => (
+                  <div
+                    key={m.label}
+                    className="border-b border-r border-slate-200/80 p-5"
+                  >
+                    <p className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
+                      {m.value}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-slate-800">
+                      {m.label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {m.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between border-t border-slate-200/80 lg:col-span-7">
+              <div>
+                {PRODUCT_HIGHLIGHTS.map((item) => (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    className="group flex flex-col justify-between gap-3 border-b border-slate-200/80 py-7 transition-colors hover:bg-slate-50/60 sm:flex-row sm:items-center sm:px-3"
+                  >
+                    <div className="max-w-xl">
+                      <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        <span className="font-mono text-blue-600">
+                          {item.index}
+                        </span>
+                        <span>·</span>
+                        <span>{item.tag}</span>
+                      </div>
+                      <h3 className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-slate-950 group-hover:text-blue-600">
+                        {item.name}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-6 text-slate-500">
+                        {item.summary}
+                      </p>
+                    </div>
+                    <ArrowUpRight
+                      size={18}
+                      className="shrink-0 text-slate-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-blue-600"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ))}
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 pt-2">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <Smartphone size={15} className="text-blue-600" aria-hidden="true" />
+                  <Code2 size={15} className="text-slate-700" aria-hidden="true" />
+                  <Layers3 size={15} className="text-blue-600" aria-hidden="true" />
+                  <span>One codebase mindset, compact Material 3 spacing</span>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  <Link
+                    href="/services"
+                    className="inline-flex h-10 items-center bg-slate-950 px-5 text-xs font-semibold text-white transition hover:bg-blue-600"
+                  >
+                    Services
+                  </Link>
+                  <Link
+                    href="/articles"
+                    className="inline-flex h-10 items-center border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-900 transition hover:border-slate-900"
+                  >
+                    Articles
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. JOURNEY — 3-Column Editorial Timeline */}
+      <section className="w-full border-b border-slate-200/80 bg-slate-50/60 py-16 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-8 md:flex-row md:items-end">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Background
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                Rooted in craft, built for shipping.
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm text-slate-500">
+              Every engagement stays direct: clear milestones, working builds,
+              and honest technical trade-offs.
             </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          </div>
+
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
+            {JOURNEY.map((step, i) => (
+              <div
+                key={step.title}
+                className="flex flex-col justify-between border-l-2 border-slate-950 pl-5"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono font-bold text-blue-600">
+                    0{i + 1}
+                  </span>
+                  <span className="text-slate-400">{step.period}</span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold tracking-[-0.02em] text-slate-950">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  {step.note}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. PRINCIPLES — Editorial Quote + Hairline List */}
+      <section className="w-full border-b border-slate-200/80 bg-white py-16 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="grid items-start gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="flex min-h-[280px] flex-col justify-between border border-slate-950 bg-slate-950 p-8 text-white">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-400">
+                    <Sparkles size={13} aria-hidden="true" />
+                    <span>Design Ethos</span>
+                  </span>
+                  <ShieldCheck
+                    size={19}
+                    className="text-blue-400"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div>
+                  <p className="text-2xl font-bold leading-snug tracking-[-0.02em]">
+                    &ldquo;Complex systems should create simple experiences.&rdquo;
+                  </p>
+                  <p className="mt-3 text-xs text-slate-400">
+                    Hiren Masaliya · Founder, Aptro
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Principles
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                Guided by principles, not trends.
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Good software earns trust on the tenth thousand invoice, not just
+                the first demo.
+              </p>
+
+              <div className="mt-8 border-t border-slate-200/80">
+                {PRINCIPLES.map((item) => (
+                  <div
+                    key={item.title}
+                    className="flex items-start gap-4 border-b border-slate-200/80 py-6"
+                  >
+                    <CheckCircle2
+                      size={18}
+                      className="mt-0.5 shrink-0 text-blue-600"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-blue-600">
+                          {item.num}
+                        </span>
+                        <h3 className="text-base font-bold text-slate-950">
+                          {item.title}
+                        </h3>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-6 text-slate-500">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. FULL-WIDTH EDITORIAL CTA + FOOTER */}
+      <section className="w-full bg-white py-20 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-center">
+            <div className="max-w-3xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Let&apos;s work together
+              </p>
+              <h2 className="mt-3 text-[clamp(2.25rem,5.5vw,4.5rem)] font-black leading-[1] tracking-[-0.04em] text-slate-950">
+                Let&apos;s build something useful together.
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-6 text-slate-500 sm:text-base">
+                Share your scope, timeline, or product bottleneck—we&apos;ll map
+                out a practical path forward.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
               <Link
                 href="/contact"
-                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+                className="group flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-full bg-blue-600 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-blue-600/20 transition hover:scale-105 hover:bg-blue-700 sm:h-36 sm:w-36"
               >
-                Start a conversation
-                <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
+                <span>Start a</span>
+                <span>project</span>
+                <ArrowUpRight
+                  size={16}
+                  className="mt-1 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
               <Link
                 href="/projects"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-200 bg-white px-7 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100"
+                className="inline-flex h-11 items-center border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-900 transition hover:border-slate-900"
               >
                 View projects
               </Link>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white px-5 py-7 text-center">
-        <p className="text-xs font-medium text-slate-500">
-          © {new Date().getFullYear()} Hiren Masaliya <span className="mx-1.5 text-slate-300">·</span> Jetpur, Gujarat, India
-        </p>
+      <footer className="w-full border-t border-slate-200/80 bg-white pt-6 text-center text-xs text-slate-400">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <p>
+            © {new Date().getFullYear()} Hiren Masaliya · Jetpur, Gujarat, India
+          </p>
+        </div>
       </footer>
     </main>
   );

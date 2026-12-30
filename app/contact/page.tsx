@@ -1,400 +1,970 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ArrowUpRight, 
-  Github, 
-  Linkedin, 
-  MessageCircle, 
-  ShieldCheck, 
-  Zap,  
-  CheckCircle2,
-  MapPin,
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AlertCircle,
   ArrowRight,
+  ArrowUpRight,
+  Briefcase,
+  Check,
+  CheckCircle2,
   ChevronDown,
+  Clock,
+  Code2,
+  Copy,
+  FolderKanban,
+  Github,
+  Linkedin,
   Mail,
-} from 'lucide-react';
-import { ref, push, serverTimestamp } from 'firebase/database';
-import { database } from '@/lib/firebase';
+  MapPin,
+  MessageSquare,
+} from "lucide-react";
+import { push, ref, serverTimestamp } from "firebase/database";
+import { database } from "@/lib/firebase";
 
-// Google Material 3 Emphasized Decelerate easing
-const materialEase = [0.2, 0, 0, 1] as const;
+const easeCurve = [0.2, 0, 0, 1] as const;
+const CONTACT_EMAIL = "hirenmasliya14@gmail.com";
 
-// Define pricing tiers based on currency
 const budgetRanges = {
-  USD: ["Under $5,000", "$5,000 - $10,000", "$10,000 - $25,000", "$25,000+"],
-  INR: ["Under ₹50,000", "₹50,000 - ₹2,00,000", "₹2,00,000 - ₹5,00,000", "₹5,00,000+"],
-  EUR: ["Under €5,000", "€5,000 - €10,000", "€10,000 - €25,000", "€25,000+"],
-  GBP: ["Under £4,000", "£4,000 - £8,000", "£8,000 - £20,000", "£20,000+"]
+  USD: [
+    "Under $5,000",
+    "$5,000 - $10,000",
+    "$10,000 - $25,000",
+    "$25,000+",
+  ],
+  INR: [
+    "Under ₹50,000",
+    "₹50,000 - ₹2,00,000",
+    "₹2,00,000 - ₹5,00,000",
+    "₹5,00,000+",
+  ],
+  EUR: [
+    "Under €5,000",
+    "€5,000 - €10,000",
+    "€10,000 - €25,000",
+    "€25,000+",
+  ],
+  GBP: [
+    "Under £4,000",
+    "£4,000 - £8,000",
+    "£8,000 - £20,000",
+    "£20,000+",
+  ],
+} as const;
+
+type CurrencyKey = keyof typeof budgetRanges;
+
+const SERVICE_QUERY_MAP: Record<string, string> = {
+  mobile: "Mobile App",
+  web: "Website",
+  systems: "App + Website",
+  delivery: "App + Website",
 };
 
-export default function Contact() {
-  const [formData, setFormData] = useState({ 
-    name: '', 
-    email: '', 
-    mobile: '',
-    company: '',
-    projectType: '',
-    budget: '',
-    message: '' 
+const QUICK_CARDS = [
+  {
+    num: "01",
+    icon: FolderKanban,
+    title: "Explore projects",
+    desc: "Browse shipped Flutter apps, Next.js storefronts, and Figma UI systems.",
+    cta: "View projects",
+    href: "/projects",
+  },
+  {
+    num: "02",
+    icon: Code2,
+    title: "Services & workflow",
+    desc: "See how mobile apps, web platforms, and custom business tools are built.",
+    cta: "See services",
+    href: "/services",
+  },
+  {
+    num: "03",
+    icon: Briefcase,
+    title: "Aptro platform",
+    desc: "Learn about Aptro—billing, inventory, orders, and business management.",
+    cta: "Explore Aptro",
+    href: "/founder",
+  },
+] as const;
+
+export default function ContactPage() {
+  const reduceMotion = useReducedMotion();
+
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    mobile: "",
+    company: "",
+    projectType: "",
+    budget: "",
+    message: "",
   });
-  
+
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activeBudgets, setActiveBudgets] = useState(budgetRanges.USD);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyKey>("USD");
+
+  const activeBudgets = budgetRanges[currency];
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const serviceParam = params.get("service")?.toLowerCase();
+      if (serviceParam && SERVICE_QUERY_MAP[serviceParam]) {
+        setFormData((prev) =>
+          prev.projectType
+            ? prev
+            : { ...prev, projectType: SERVICE_QUERY_MAP[serviceParam] }
+        );
+      }
+    } catch {
+      // Ignore invalid query parameters
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
     const detectCurrency = async () => {
       try {
-        const response = await fetch('https://ipapi.co/json/');
-        const data = await response.json();
-        
-        if (data.currency === 'INR') setActiveBudgets(budgetRanges.INR);
-        else if (data.currency === 'EUR') setActiveBudgets(budgetRanges.EUR);
-        else if (data.currency === 'GBP') setActiveBudgets(budgetRanges.GBP);
-        else setActiveBudgets(budgetRanges.USD);
-      } catch (error) {
-        console.warn("Could not detect location, defaulting to USD.");
-        setActiveBudgets(budgetRanges.USD);
+        const res = await fetch("https://ipapi.co/json/", {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const code = String(data?.currency || "").toUpperCase();
+        if (
+          code === "INR" ||
+          code === "EUR" ||
+          code === "GBP" ||
+          code === "USD"
+        ) {
+          setCurrency(code);
+        }
+      } catch {
+        // Keep USD default
       }
     };
 
     detectCurrency();
+    return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!copiedEmail) return;
+    const t = setTimeout(() => setCopiedEmail(false), 2000);
+    return () => clearTimeout(t);
+  }, [copiedEmail]);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopiedEmail(true);
+    } catch {
+      window.location.href = `mailto:${CONTACT_EMAIL}`;
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     setIsSubmitting(true);
 
+    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+
     try {
-      const inquiriesRef = ref(database, 'inquiries');
-      
+      const inquiriesRef = ref(database, "inquiries");
       await push(inquiriesRef, {
-        name: formData.name,
-        email: formData.email,
-        mobile: formData.mobile || 'N/A',
-        company: formData.company || 'N/A',
+        name: fullName,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        mobile: formData.mobile.trim() || "N/A",
+        company: formData.company.trim() || "N/A",
         projectType: formData.projectType,
-        budget: formData.budget || 'Not specified',
-        message: formData.message,
+        budget: formData.budget || "Not specified",
+        currency,
+        message: formData.message.trim(),
         timestamp: serverTimestamp(),
       });
 
       setSubmitted(true);
-      setFormData({ name: '', email: '', mobile: '', company: '', projectType: '', budget: '', message: '' });
-    } catch (error) {
-      console.error("Error writing to Firebase:", error);
-      alert("Something went wrong. Please check your internet and try again.");
+      setFormData({
+        firstName: "",
+        lastName: "",
+        email: "",
+        mobile: "",
+        company: "",
+        projectType: "",
+        budget: "",
+        message: "",
+      });
+    } catch {
+      setErrorMsg(
+        "Unable to send your message right now. Please try again or email directly."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const containerVars = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  };
-
-  const itemVars = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: materialEase } }
-  };
-
   return (
-    <main className="bg-[#F8F9FA] text-[#1F1F1F] min-h-screen pt-24 md:pt-32 pb-16 selection:bg-[#D3E3FD] selection:text-[#041E49] font-sans overflow-x-hidden antialiased">
-      
-      <section className="max-w-[1280px] mx-auto px-4 md:px-8 relative z-10">
-        
-        {/* =====================================================
-            1. HEADER AREA - Material Display Typography
-        ====================================================== */}
-        <div className="mb-16 md:mb-24 border-b border-[#E0E2E0] pb-16">
-          <motion.div
-              initial="hidden"
-              animate="visible"
-              variants={containerVars}
-              className="max-w-3xl"
-          >
-              {/* Material Secondary Container Chip */}
-              <motion.div variants={itemVars} className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#C2E7FF] text-[#001D35] rounded-full text-sm font-semibold tracking-wide mb-6">
-                  <span>Contact Me</span>
-              </motion.div>
-              
-              {/* Material Display Large */}
-              <motion.h1 variants={itemVars} className="text-[44px] md:text-[57px] lg:text-[64px] font-normal tracking-tight leading-[1.1] text-[#1F1F1F] mb-6">
-                  Let's Start <br /> 
-                  <span className="text-[#0B57D0]">
-                      Your Project.
-                  </span>
-              </motion.h1>
-              
-              {/* Material Body Large */}
-              <motion.p variants={itemVars} className="text-[#444746] text-[18px] md:text-[20px] font-normal leading-relaxed max-w-2xl">
-                  Have an idea? I am here to help you plan, design, and build it from start to finish. Reach out directly or fill out the form below.
-              </motion.p>
-          </motion.div>
-        </div>
+    <main className="min-h-screen overflow-x-clip bg-white pb-12 pt-20 font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900 md:pt-24">
+      {/* 1. EDITORIAL HEADER + SPLIT FORM */}
+      <section className="w-full border-b border-slate-200/80 bg-white pb-16 pt-8 sm:pb-20 sm:pt-12">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="mb-10 border-b border-slate-200/80 pb-8">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+              Contact · Direct Inquiry
+            </p>
+            <h1 className="mt-2 select-none text-[clamp(2.5rem,8vw,6.25rem)] font-black leading-[0.96] tracking-[-0.045em] text-slate-950">
+              Let&apos;s build something.
+            </h1>
+          </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 mb-24 md:mb-32">
-          
-          {/* =====================================================
-              LEFT SIDE: INFO & SOCIALS
-          ====================================================== */}
-          <div className="lg:col-span-5 flex flex-col justify-between">
-            
-            <div className="space-y-12 mb-16">
-              {/* Direct Comm */}
-              <div>
-                <span className="text-[#747775] text-xs font-semibold uppercase tracking-wider mb-3 block">Send an Email</span>
-                <a href="mailto:hirenmasliya14@gmail.com" className="inline-flex items-center gap-3 text-[22px] md:text-[28px] font-normal text-[#0B57D0] hover:text-[#0842A0] hover:underline transition-colors break-all group">
-                  <Mail size={28} className="text-[#0B57D0] group-hover:text-[#0842A0] transition-colors" />
-                  hirenmasliya14@gmail.com
-                </a>
+          <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-14">
+            {/* Left Column: Direct Channels */}
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.35, ease: easeCurve }}
+              className="lg:col-span-5 lg:pt-2"
+            >
+              <p className="max-w-md text-base leading-7 text-slate-600">
+                Need a Flutter app, Next.js storefront, or custom billing &amp;
+                ERP workflow? Share your scope and timeline—I respond directly.
+              </p>
+
+              <div className="mt-8 divide-y divide-slate-200/80 border-y border-slate-200/80 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Mail
+                      size={16}
+                      className="shrink-0 text-blue-600"
+                      aria-hidden="true"
+                    />
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}`}
+                      className="truncate font-semibold text-slate-950 hover:text-blue-600"
+                    >
+                      {CONTACT_EMAIL}
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="inline-flex h-8 items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-950 hover:text-slate-950"
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check
+                          size={12}
+                          className="text-emerald-600"
+                          aria-hidden="true"
+                        />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={12} aria-hidden="true" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 py-4 text-slate-600">
+                  <MessageSquare
+                    size={16}
+                    className="shrink-0 text-blue-600"
+                    aria-hidden="true"
+                  />
+                  <span>Direct founder &amp; full-stack engineering response</span>
+                </div>
+
+                <div className="flex items-center gap-3 py-4 text-slate-600">
+                  <Clock
+                    size={16}
+                    className="shrink-0 text-blue-600"
+                    aria-hidden="true"
+                  />
+                  <span>Mon – Sat · Typical reply within 24 hours (IST)</span>
+                </div>
               </div>
 
-              {/* Operations Base */}
-              <div>
-                <span className="text-[#747775] text-xs font-semibold uppercase tracking-wider mb-3 block">Location</span>
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#E9EEF6] flex items-center justify-center shrink-0">
-                    <MapPin size={20} className="text-[#0B57D0]" />
+              <div className="mt-7 flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <a
+                  href="https://github.com/hirenmasaliya"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-950"
+                >
+                  <Github size={14} aria-hidden="true" />
+                  <span>GitHub</span>
+                  <ArrowUpRight size={12} aria-hidden="true" />
+                </a>
+                <a
+                  href="https://linkedin.com/in/hiren-masaliya"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-950"
+                >
+                  <Linkedin size={14} aria-hidden="true" />
+                  <span>LinkedIn</span>
+                  <ArrowUpRight size={12} aria-hidden="true" />
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Right Column: Form */}
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: reduceMotion ? 0 : 0.4,
+                delay: 0.06,
+                ease: easeCurve,
+              }}
+              className="lg:col-span-7"
+            >
+              <div className="border border-slate-200/90 bg-white p-6 sm:p-9">
+                <AnimatePresence mode="wait">
+                  {submitted ? (
+                    <motion.div
+                      key="success"
+                      initial={
+                        reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.97 }
+                      }
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.97 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.25,
+                        ease: easeCurve,
+                      }}
+                      className="py-12 text-center"
+                    >
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                        <CheckCircle2 size={28} aria-hidden="true" />
+                      </div>
+                      <h2 className="mt-4 text-2xl font-bold text-slate-950">
+                        Message sent
+                      </h2>
+                      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                        Thanks for reaching out. I&apos;ve received your details
+                        and will get back to you soon.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSubmitted(false)}
+                        className="mt-6 inline-flex h-10 items-center justify-center border border-slate-950 bg-white px-5 text-xs font-semibold text-slate-950 transition hover:bg-slate-950 hover:text-white"
+                      >
+                        Send another message
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <form onSubmit={handleSubmit} className="space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                        <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
+                          Project brief
+                        </h2>
+                        <div className="flex items-center gap-1">
+                          {(Object.keys(budgetRanges) as CurrencyKey[]).map(
+                            (code) => (
+                              <button
+                                key={code}
+                                type="button"
+                                onClick={() => {
+                                  setCurrency(code);
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    budget: "",
+                                  }));
+                                }}
+                                className={`h-7 px-2.5 font-mono text-[11px] font-semibold transition ${
+                                  currency === code
+                                    ? "bg-blue-600 text-white"
+                                    : "border border-slate-200 bg-white text-slate-500 hover:border-slate-950 hover:text-slate-950"
+                                }`}
+                              >
+                                {code}
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
+
+                      {errorMsg && (
+                        <div
+                          role="alert"
+                          className="flex items-center gap-2 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                        >
+                          <AlertCircle
+                            size={15}
+                            className="shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{errorMsg}</span>
+                        </div>
+                      )}
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="firstName"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            First name
+                          </label>
+                          <input
+                            required
+                            id="firstName"
+                            name="firstName"
+                            type="text"
+                            autoComplete="given-name"
+                            placeholder="First name"
+                            value={formData.firstName}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                firstName: e.target.value,
+                              })
+                            }
+                            className="mt-1.5 w-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="lastName"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            Last name
+                          </label>
+                          <input
+                            required
+                            id="lastName"
+                            name="lastName"
+                            type="text"
+                            autoComplete="family-name"
+                            placeholder="Last name"
+                            value={formData.lastName}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                lastName: e.target.value,
+                              })
+                            }
+                            className="mt-1.5 w-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="email"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            Email
+                          </label>
+                          <input
+                            required
+                            id="email"
+                            name="email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="you@example.com"
+                            value={formData.email}
+                            onChange={(e) =>
+                              setFormData({ ...formData, email: e.target.value })
+                            }
+                            className="mt-1.5 w-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="mobile"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            Phone number
+                          </label>
+                          <input
+                            required
+                            id="mobile"
+                            name="mobile"
+                            type="tel"
+                            autoComplete="tel"
+                            placeholder="+91 98XXX XXXXX"
+                            value={formData.mobile}
+                            onChange={(e) =>
+                              setFormData({ ...formData, mobile: e.target.value })
+                            }
+                            className="mt-1.5 w-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="projectType"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            Project type
+                          </label>
+                          <div className="relative mt-1.5">
+                            <select
+                              required
+                              id="projectType"
+                              name="projectType"
+                              value={formData.projectType}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  projectType: e.target.value,
+                                })
+                              }
+                              className="w-full cursor-pointer appearance-none border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                            >
+                              <option value="" disabled>
+                                Select service...
+                              </option>
+                              <option value="Mobile App">
+                                Mobile App (Flutter)
+                              </option>
+                              <option value="Website">
+                                Website / Storefront (Next.js)
+                              </option>
+                              <option value="App + Website">
+                                App + Website / ERP
+                              </option>
+                              <option value="Question">
+                                Consultation / Question
+                              </option>
+                            </select>
+                            <ChevronDown
+                              size={16}
+                              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="budget"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            Budget ({currency})
+                          </label>
+                          <div className="relative mt-1.5">
+                            <select
+                              required
+                              id="budget"
+                              name="budget"
+                              value={formData.budget}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  budget: e.target.value,
+                                })
+                              }
+                              className="w-full cursor-pointer appearance-none border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                            >
+                              <option value="" disabled>
+                                Select range...
+                              </option>
+                              {activeBudgets.map((tier) => (
+                                <option key={tier} value={tier}>
+                                  {tier}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown
+                              size={16}
+                              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <label
+                            htmlFor="message"
+                            className="block text-xs font-semibold text-slate-700"
+                          >
+                            Project details
+                          </label>
+                          <span className="font-mono text-[11px] text-slate-400">
+                            {formData.message.length} chars
+                          </span>
+                        </div>
+                        <textarea
+                          required
+                          id="message"
+                          name="message"
+                          rows={4}
+                          placeholder="Tell me about your product, goals, and timeline..."
+                          value={formData.message}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              message: e.target.value,
+                            })
+                          }
+                          className="mt-1.5 w-full resize-none border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="flex h-11 w-full items-center justify-center gap-2 bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <span>
+                          {isSubmitting ? "Sending message..." : "Send message"}
+                        </span>
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+
+                      <p className="text-center text-[11px] text-slate-400">
+                        Your details are kept private and used only to respond to
+                        your inquiry.
+                      </p>
+                    </form>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. LOCATION SPLIT */}
+      <section className="w-full border-b border-slate-200/80 bg-slate-50/60 py-16 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-6">
+              <div className="relative overflow-hidden border border-slate-200/90 bg-white p-6 sm:p-8">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 opacity-50"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px)",
+                    backgroundSize: "28px 28px",
+                  }}
+                />
+                <div className="relative z-10 flex min-h-[220px] flex-col justify-between">
+                  <div className="w-fit border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-950">
+                      <span className="h-2 w-2 rounded-full bg-blue-600" />
+                      <span>Jetpur, Gujarat</span>
+                    </div>
+                    <p className="mt-1 font-mono text-xs text-slate-500">
+                      India · IST (UTC+5:30)
+                    </p>
+                    <p className="text-xs text-slate-500">Remote worldwide</p>
                   </div>
-                  <div className="pt-2">
-                    <h3 className="text-[22px] font-normal text-[#1F1F1F] leading-tight mb-1">Jetpur, Gujarat</h3>
-                    <p className="text-[#444746] text-base font-normal leading-relaxed">India — Available for remote work worldwide.</p>
+
+                  <div className="mt-8 flex items-center gap-2 text-xs font-medium text-slate-600">
+                    <MapPin
+                      size={15}
+                      className="text-blue-600"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Working with local businesses &amp; global teams
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Social Grid - Material Outlined Buttons */}
-            <div>
-              <span className="text-[#747775] text-xs font-semibold uppercase tracking-wider mb-4 block">Connect</span>
-              <div className="flex flex-col gap-4">
-                <a href="https://linkedin.com/in/hiren-masaliya" target="_blank" rel="noreferrer" className="flex justify-between items-center px-6 h-14 rounded-full border border-[#747775] text-[#1F1F1F] hover:bg-[#F0F4F9] hover:border-[#444746] transition-all group">
-                  <span className="flex items-center gap-3 text-sm font-medium"><Linkedin size={20} className="text-[#0B57D0]" /> LinkedIn</span>
-                  <ArrowUpRight size={20} className="text-[#747775] group-hover:text-[#1F1F1F] transition-colors" />
-                </a>
-                <a href="https://github.com/hirenmasaliya" target="_blank" rel="noreferrer" className="flex justify-between items-center px-6 h-14 rounded-full border border-[#747775] text-[#1F1F1F] hover:bg-[#F0F4F9] hover:border-[#444746] transition-all group">
-                  <span className="flex items-center gap-3 text-sm font-medium"><Github size={20} className="text-[#1F1F1F]" /> GitHub</span>
-                  <ArrowUpRight size={20} className="text-[#747775] group-hover:text-[#1F1F1F] transition-colors" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* =====================================================
-              RIGHT SIDE: CONTACT FORM - Material Elevated Surface
-          ====================================================== */}
-          <div className="lg:col-span-7">
-            <div className="bg-white rounded-[32px] p-8 md:p-12 relative overflow-hidden h-full flex flex-col justify-center shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#E0E2E0]">
-              <AnimatePresence mode="wait">
-                {submitted ? (
-                  <motion.div 
-                    key="success"
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.4, ease: materialEase }}
-                    className="text-center py-16 flex flex-col items-center"
-                  >
-                    <div className="w-20 h-20 bg-[#D3E3FD] text-[#0B57D0] rounded-full flex items-center justify-center mx-auto mb-6">
-                      <CheckCircle2 size={40} strokeWidth={1.5} />
-                    </div>
-                    <h2 className="text-[32px] font-normal mb-4 tracking-tight text-[#1F1F1F]">Message Sent</h2>
-                    <p className="text-[#444746] font-normal text-base max-w-sm mb-10 leading-relaxed">
-                      Thank you for reaching out! I have received your details and will reply to you within 24 hours.
-                    </p>
-                    <button 
-                      onClick={() => setSubmitted(false)} 
-                      className="inline-flex items-center justify-center px-8 h-12 rounded-full text-sm font-medium border border-[#747775] text-[#1F1F1F] hover:bg-[#F0F4F9] hover:border-[#1F1F1F] transition-all active:scale-95"
-                    >
-                      Send Another Message
-                    </button>
-                  </motion.div>
-                ) : (
-                  <motion.form 
-                    key="form"
-                    onSubmit={handleSubmit} 
-                    className="space-y-6"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.6, ease: materialEase }}
-                  >
-                    <div className="mb-8">
-                        <h3 className="text-[28px] font-normal tracking-tight mb-2 text-[#1F1F1F]">Project Details</h3>
-                        <p className="text-base font-normal text-[#444746]">Please fill out this form so I can understand exactly how to help you.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-6">
-                      {/* Material MD3 Outlined Text Fields */}
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="name" className="text-xs font-medium text-[#444746] px-1">Full Name</label>
-                        <input 
-                          required type="text" id="name"
-                          value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all"
-                        />
-                      </div>
-                      
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="email" className="text-xs font-medium text-[#444746] px-1">Email Address</label>
-                        <input 
-                          required type="email" id="email"
-                          value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="mobile" className="text-xs font-medium text-[#444746] px-1">Phone Number</label>
-                        <input 
-                          required type="tel" id="mobile"
-                          value={formData.mobile} onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                          className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="company" className="text-xs font-medium text-[#444746] px-1">Company Name (Optional)</label>
-                        <input 
-                          type="text" id="company"
-                          value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                          className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="budget" className="text-xs font-medium text-[#444746] px-1">Your Budget</label>
-                        <div className="relative">
-                          <select 
-                            required id="budget"
-                            value={formData.budget} onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                            className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 pr-10 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all cursor-pointer appearance-none"
-                          >
-                            <option value="" disabled hidden>Choose an option...</option>
-                            {activeBudgets.map((tier, idx) => (
-                              <option key={idx} value={tier}>{tier}</option>
-                            ))}
-                          </select>
-                          <ChevronDown size={20} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#444746] pointer-events-none" />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="projectType" className="text-xs font-medium text-[#444746] px-1">What do you need?</label>
-                        <div className="relative">
-                          <select 
-                            required id="projectType"
-                            value={formData.projectType} onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
-                            className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 pr-10 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all cursor-pointer appearance-none"
-                          >
-                            <option value="" disabled hidden>Choose an option...</option>
-                            <option value="Mobile App">Mobile App (iPhone & Android)</option>
-                            <option value="Website">Website or Online Store</option>
-                            <option value="App + Website">App & Website together</option>
-                            <option value="Question">I just have a question</option>
-                          </select>
-                          <ChevronDown size={20} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#444746] pointer-events-none" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5 pt-2">
-                      <label htmlFor="message" className="text-xs font-medium text-[#444746] px-1">Message</label>
-                      <textarea 
-                        required id="message" rows={4}
-                        value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                        placeholder="Tell me a little bit about what you want to build..."
-                        className="w-full bg-transparent border border-[#C4C7C5] hover:border-[#444746] rounded-[8px] px-4 py-3.5 focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-inset focus:ring-[#0B57D0] text-[#1F1F1F] text-base transition-all resize-none"
-                      ></textarea>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-[#E0E2E0]">
-                        <button 
-                          disabled={isSubmitting}
-                          className="w-full sm:w-auto bg-[#0B57D0] text-white rounded-full font-medium text-sm px-8 h-12 hover:bg-[#0842A0] active:scale-95 transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {isSubmitting ? 'Sending...' : 'Send Message'} 
-                          {!isSubmitting && <ArrowRight size={18} />}
-                        </button>
-                        <p className="text-[13px] text-[#747775] font-medium text-center sm:text-right max-w-[220px]">
-                            Your details are completely safe and private.
-                        </p>
-                    </div>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-            </div>
-          </div>
-        </div>
-
-        {/* =====================================================
-            3. WORK PROCESS - Material Tonal Cards
-        ====================================================== */}
-        <div className="mb-24 md:mb-32">
-          <div className="mb-12">
-              <h2 className="text-[32px] md:text-[40px] font-normal tracking-tight text-[#1F1F1F] leading-tight">
-                  How We Work Together
+            <div className="border-l-2 border-slate-950 pl-6 lg:col-span-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Our location
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                Find us in Jetpur, Gujarat
               </h2>
-          </div>
+              <p className="mt-3 max-w-md text-sm leading-6 text-slate-500">
+                Based in Jetpur, Gujarat, India—collaborating closely with
+                regional merchants, textile and trade businesses, and remote
+                clients worldwide.
+              </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { step: "01", icon: <MessageCircle size={28}/>, title: "Talk & Plan", desc: "First, we discuss your idea. We figure out exactly what you need, who will use it, and how much it will cost." },
-              { step: "02", icon: <Zap size={28}/>, title: "Build & Show", desc: "I start building your app or website. I will show you updates regularly so you can tell me if you like how it looks." },
-              { step: "03", icon: <ShieldCheck size={28}/>, title: "Test & Launch", desc: "Once everything is tested and working perfectly, we put your app on the internet and the App Store for people to use." },
-            ].map((step, i) => (
-              <div key={i} className="bg-[#F0F4F9] rounded-[28px] p-8 hover:bg-[#E9EEF6] transition-colors duration-300 flex flex-col">
-                  <div className="flex justify-between items-center mb-8">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[#747775]">Step {step.step}</span>
-                      <div className="w-14 h-14 rounded-full bg-[#D3E3FD] text-[#0B57D0] flex items-center justify-center">
-                          {step.icon}
-                      </div>
-                  </div>
-                  <h3 className="text-[22px] font-medium mb-2 text-[#1F1F1F]">{step.title}</h3>
-                  <p className="text-base font-normal text-[#444746] leading-relaxed">{step.desc}</p>
+              <div className="mt-6 flex items-start gap-2.5 text-sm">
+                <MapPin
+                  size={17}
+                  className="mt-0.5 shrink-0 text-blue-600"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-bold text-slate-950">
+                    Hiren Masaliya Studio
+                  </p>
+                  <p className="text-slate-500">Jetpur, Gujarat, India</p>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* =====================================================
-            4. INQUIRIES (FAQ) - Material Dark Theme Surface
-        ====================================================== */}
-        <div className="bg-[#1E1F22] text-[#E3E3E3] rounded-[32px] p-8 md:p-16 relative overflow-hidden">
-            <div className="mb-12 border-b border-[#444746] pb-10">
-                <span className="text-[#A8C7FA] font-semibold text-xs uppercase tracking-wider mb-4 block">Questions</span>
-                <h2 className="text-[32px] md:text-[40px] font-normal leading-tight text-[#FFFFFF]">
-                    Common Questions
-                </h2>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12">
-            {[
-              { q: "How long will my project take?", a: "Most projects take 1 to 2 months, depending on how big the app or website is." },
-              { q: "Will you help me after the app is finished?", a: "Yes! After we launch, I can help you fix issues, make changes, or add new features later on." },
-              { q: "Can we work together if I am not in India?", a: "Yes, definitely. I work with clients all over the world via Google Meet or standard email." },
-              { q: "How do I pay you?", a: "We split the payment into safe milestones. You pay a percentage before we start, in the middle, and when it is completely finished." }
-            ].map((item, i) => (
-              <div key={i} className="flex flex-col">
-                <h3 className="font-medium mb-3 text-[18px] text-[#FFFFFF] flex items-start gap-3">
-                    <span className="w-2 h-2 mt-2 bg-[#A8C7FA] rounded-full shrink-0"></span>
-                    {item.q}
-                </h3>
-                <p className="text-[#C4C7C5] font-normal text-base leading-relaxed pl-[20px]">{item.a}</p>
-              </div>
-            ))}
           </div>
         </div>
-
       </section>
 
-      <footer className="mt-20 text-center border-t border-[#E0E2E0] pt-10 pb-8 mx-4 md:mx-8">
-          <p className="text-sm font-medium text-[#747775]">
-              © {new Date().getFullYear()} Hiren Masaliya — Jetpur, Gujarat, India
-          </p>
+      {/* 3. HAIRLINE RESOURCE ROWS */}
+      <section className="w-full border-b border-slate-200/80 bg-white py-16 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="mb-10 flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-8 md:flex-row md:items-end">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Resources
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                We&apos;re here to help
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm text-slate-500">
+              Explore more details across recent work, services, and products.
+            </p>
+          </div>
+
+          <div className="grid border-l border-t border-slate-200/80 md:grid-cols-3">
+            {QUICK_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.title}
+                  className="flex flex-col justify-between border-b border-r border-slate-200/80 p-7 transition-colors hover:bg-slate-50/60"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-semibold text-blue-600">
+                        {card.num}
+                      </span>
+                      <Icon
+                        size={18}
+                        className="text-slate-400"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <h3 className="mt-5 text-lg font-bold tracking-[-0.02em] text-slate-950">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                      {card.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-6">
+                    <Link
+                      href={card.href}
+                      className="inline-flex h-10 items-center gap-1.5 bg-slate-950 px-4 text-xs font-semibold text-white transition hover:bg-blue-600"
+                    >
+                      <span>{card.cta}</span>
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. EDITORIAL CTA */}
+      <section className="w-full bg-white py-20 lg:py-24">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-center">
+            <div className="max-w-3xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">
+                Start a build
+              </p>
+              <h2 className="mt-3 text-[clamp(2.25rem,5.5vw,4.5rem)] font-black leading-[1] tracking-[-0.04em] text-slate-950">
+                Start your next app or web build today.
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-6 text-slate-500 sm:text-base">
+                Clean engineering, clear milestones, and practical software built
+                around how your business works.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/projects"
+                className="group flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-full bg-blue-600 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-blue-600/20 transition hover:scale-105 hover:bg-blue-700 sm:h-36 sm:w-36"
+              >
+                <span>View</span>
+                <span>work</span>
+                <ArrowUpRight
+                  size={16}
+                  className="mt-1 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                href="/services"
+                className="inline-flex h-11 items-center border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-900 transition hover:border-slate-950"
+              >
+                Explore services
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. MULTI-COLUMN FOOTER */}
+      <footer className="w-full border-t border-slate-200/80 bg-white pt-12">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="lg:col-span-1">
+              <Link
+                href="/"
+                className="inline-flex items-center text-2xl font-black tracking-tight text-slate-950"
+              >
+                <span>HM</span>
+                <span className="text-blue-600">.</span>
+              </Link>
+              <p className="mt-2 text-xs leading-5 text-slate-500">
+                Hiren Masaliya · Full-Stack &amp; Mobile Developer
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-slate-950">Pages</p>
+              <ul className="mt-3 space-y-2 text-xs text-slate-500">
+                <li>
+                  <Link href="/" className="hover:text-slate-950">
+                    Home
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className="hover:text-slate-950">
+                    About
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/projects" className="hover:text-slate-950">
+                    Projects
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services" className="hover:text-slate-950">
+                    Services
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/articles" className="hover:text-slate-950">
+                    Articles
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-slate-950">Services</p>
+              <ul className="mt-3 space-y-2 text-xs text-slate-500">
+                <li>
+                  <Link
+                    href="/services#mobile"
+                    className="hover:text-slate-950"
+                  >
+                    Flutter Mobile Apps
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services#web" className="hover:text-slate-950">
+                    Next.js Web Apps
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/services#design"
+                    className="hover:text-slate-950"
+                  >
+                    UI/UX &amp; Figma
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services#erp" className="hover:text-slate-950">
+                    Billing &amp; ERP
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-slate-950">Products</p>
+              <ul className="mt-3 space-y-2 text-xs text-slate-500">
+                <li>
+                  <Link href="/founder" className="hover:text-slate-950">
+                    Aptro
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="https://clothivaelite.vercel.app/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-slate-950"
+                  >
+                    Clothiva Elite
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-slate-950">Connect</p>
+              <ul className="mt-3 space-y-2 text-xs text-slate-500">
+                <li>
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}`}
+                    className="hover:text-slate-950"
+                  >
+                    Email
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/hirenmasaliya"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-slate-950"
+                  >
+                    <Github size={13} aria-hidden="true" />
+                    <span>GitHub</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://linkedin.com/in/hiren-masaliya"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-slate-950"
+                  >
+                    <Linkedin size={13} aria-hidden="true" />
+                    <span>LinkedIn</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row">
+            <p>© {new Date().getFullYear()} Hiren Masaliya. All rights reserved.</p>
+            <p>Jetpur, Gujarat, India</p>
+          </div>
+        </div>
       </footer>
     </main>
   );
